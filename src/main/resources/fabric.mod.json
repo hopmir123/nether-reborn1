@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "nether_reborn_mobs",
+  "version": "0.1.0",
+  "name": "NETHER: REBORN - Mobs",
+  "description": "New creatures for NETHER: REBORN.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["hopmir.netherreborn.NetherRebornMobs"],
+    "client": ["hopmir.netherreborn.client.NetherRebornMobsClient"]
+  },
+  "depends": {"fabricloader": ">=0.15.0", "minecraft": "1.20.1", "fabric-api": "*", "java": ">=17"},
+  "suggests": {"nether_reborn": "*"}
+}
