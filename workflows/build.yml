@@ -1,0 +1,45 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - run: python3 tools/texture.py
+      - name: Build
+        id: build
+        shell: bash
+        run: gradle build --no-daemon 2>&1 | tee build.log
+      - name: Save build log to branch ci-results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/ci
+          tail -n 300 build.log > /tmp/ci/build.log
+          echo "${{ steps.build.outcome }} $GITHUB_SHA" > /tmp/ci/status
+          cd /tmp/ci
+          git init -q
+          git checkout -qb ci-results
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "build log"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" ci-results
+      - name: Publish JAR as release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/libs/nether-reborn-mobs-0.1.0.jar --target "$GITHUB_SHA" --title "Latest build" --notes "Put this JAR into the mods folder."
